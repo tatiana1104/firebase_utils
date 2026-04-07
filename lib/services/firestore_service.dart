@@ -23,4 +23,16 @@ class FirestoreService {
               .toList(),
         );
   }
+
+  Future<void> saveImageRecord(String userId, UserImageModel image) async {
+    try {
+      await _userGallery(userId).add(image.toMap());
+    } catch (e) {
+      throw Exception('Error al guardar en FireStore: $e');
+    }
+  }
+
+  Future<void> deleteImageRecord(String userId, String docId) async {
+    await _userGallery(userId).doc(docId).delete();
+  }
 }
