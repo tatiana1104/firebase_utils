@@ -8,7 +8,7 @@ import '../services/storage_service.dart';
 class GalleryViewmodel extends ChangeNotifier {
   final FirestoreService _firestore = FirestoreService();
   final StorageService _storage = StorageService();
-  final bool _isUploading = false;
+  bool _isUploading = false;
 
   bool get isUploading => _isUploading;
 
@@ -18,5 +18,39 @@ class GalleryViewmodel extends ChangeNotifier {
   Stream<List<UserImageModel>> get imageStream =>
       _firestore.getGalleryStream(userId);
 
-  //TODO: hacer CRUD
+  Future<void> upLoadNewImage() async {
+    try{
+      final File? file = await _storage.pickImage();
+      if (file == null) return;
+      _setLoading(true);
+      final upLoadData = await _storage.uploadFile(userId, file);
+      final newImage = UserImageModel(
+        url: upLoadData['url']!,
+        fileName: upLoadData['fileName']!,
+        createdAt: DateTime.now(),
+      );
+
+      await _firestore.saveImageRecord(userId, newImage);
+    } catch (e) {
+      debugPrint('Error en el flujo de subida: $e');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> deleteImage(UserImageModel image) async {
+    if (image.id == null) return;
+    try{
+      await _storage.deleteFile(userId, image.fileName);
+      await _firestore.deleteImageRecord(userId, image.id!);
+
+    } catch (e) {
+      debugPrint('Error al eliminar la imagen: $e');
+    } 
+  }
+
+  void _setLoading(bool value) {
+    _isUploading = value;
+    notifyListeners();
+  }
 }
